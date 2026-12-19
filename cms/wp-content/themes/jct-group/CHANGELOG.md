@@ -16,6 +16,18 @@ möglich.
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-19
+
+### Added
+- **Roboto und Roboto Condensed selbst gehostet** (`assets/fonts/roboto/`, `assets/fonts/roboto-condensed/`, `@font-face` in `assets/src/scss/base/_fonts.scss`) –
+  laut jct.at-Figma die Schriften der Website. Roboto 400/500/700 und Roboto Condensed 400/700, jeweils als WOFF2 in den Subsets `latin` und `latin-ext`
+  (`unicode-range`, `font-display: swap`). Quelle: Fontsource 5.3.1, Lizenz SIL OFL 1.1 (Lizenztext liegt in den Ordnern). Keine Verbindung zu Google Fonts (DSGVO).
+- Der Produktvergleich (1.25.0) nutzt damit nun die echten Schriften statt der Fallbacks.
+
+### Hinweis
+- `$font-primary` bleibt unverändert (`Inter`), die Schriften sind nur geladen und noch nicht global zugewiesen. Das ist eine eigene Entscheidung für die Typografie der ganzen Seite.
+- Nach dem Deploy `npm run build` ausführen, damit `assets/dist` die neuen `@font-face`-Regeln enthält.
+
 ## [1.25.0] - 2026-12-19
 
 ### Added
@@ -28,7 +40,7 @@ möglich.
 - Akzentfarbe je Business Unit über die Custom Property `--mlw-compare-accent` (Standard Gelb `#fff200`), z. B. auf `body` oder dem Seitencontainer der Business Unit setzen.
 
 ### Hinweis
-- Roboto und Roboto Condensed sind im Theme noch nicht eingebunden (`base/_fonts.scss`); bis dahin greifen die Fallbacks der Font-Stacks. Nach dem Einspielen `npm run build` ausführen.
+- Roboto und Roboto Condensed werden erst ab 1.26.0 geladen; in 1.25.0 greifen die Fallbacks der Font-Stacks. Nach dem Einspielen `npm run build` ausführen.
 
 ## [1.24.0] - 2026-10-30
 
