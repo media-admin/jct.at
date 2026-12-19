@@ -1,0 +1,416 @@
+@use '../abstracts' as *;
+
+// =============================================================================
+// Produktvergleich (Plugin media-lab-woocommerce ab 2.48.0, Filter mlw_compare)
+//
+// Gestaltung nach dem jct.at-Figma (Seite "Design / Desktop"):
+//   - Tabelle: Parameter-Tabelle der Produktseite (Node 96:7182):
+//     Kopfzeile mit 4 px gelber Linie, Zeilen im Wechsel #f3f3f3 / #e9e8e8,
+//     Zellen 12 / 16 px, Beschriftung Roboto Bold 16 px, Text #171615
+//   - Häkchen-Kästchen: gelbes Quadrat mit Häkchen wie bei den Listenpunkten
+//     (Node 110:4819)
+//   - Button: schwarz #171615, Roboto Condensed Bold 17 px, Großbuchstaben,
+//     Laufweite 0,05 em, ohne Rundung (Node 110:5161)
+//
+// Akzentfarbe je Business Unit: --mlw-compare-accent auf einem Vorfahren setzen,
+// z. B. body.bu-air-quality { --mlw-compare-accent: #...; }  (Standard: Gelb)
+//
+// Hinweise
+//   - Das Plugin liefert nur neutrale Basis-Styles (compare.css, einzeilige
+//     Selektoren). Die Regeln hier hängen unter "body" und gewinnen damit
+//     unabhängig von der Ladereihenfolge der Stylesheets.
+//   - Roboto / Roboto Condensed sind im Theme noch nicht eingebunden
+//     (base/_fonts.scss); bis dahin greifen die Fallbacks der Font-Stacks.
+//   - Feste Farben statt --color-*: das jct.at-Design kennt keinen Dark Mode.
+// =============================================================================
+
+$cmp-ink:        #171615;
+$cmp-accent:     #fff200;
+$cmp-zebra-a:    #f3f3f3;
+$cmp-zebra-b:    #e9e8e8;
+$cmp-line:       #d4d4d4;
+$cmp-muted:      #5b5a59;
+$cmp-font:       'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+$cmp-font-cond:  'Roboto Condensed', 'Roboto', 'Arial Narrow', sans-serif;
+
+// Kleine Beschriftung wie "TO BE SUPPLIED" im Design: Condensed Bold, Großbuchstaben
+@mixin cmp-label($size: 12px) {
+    font-family:    $cmp-font-cond;
+    font-size:      $size;
+    font-weight:    700;
+    letter-spacing: 0.06em;
+    line-height:    1.5;
+    text-transform: uppercase;
+}
+
+// Häkchen als Hintergrundbild (für das Kästchen der Checkbox "Nur Unterschiede")
+$cmp-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.6 2.6L10 3.4' fill='none' stroke='%23171615' stroke-width='2'/%3E%3C/svg%3E");
+
+body {
+
+    // ── Button auf Karte und Produktseite ────────────────────────────────────
+
+    .mlw-compare-toggle {
+        gap:     10px;
+        padding: 4px 0;
+        color:   $cmp-ink;
+        @include cmp-label(13px);
+
+        &:focus-visible {
+            outline:        3px solid $cmp-ink;
+            outline-offset: 3px;
+        }
+    }
+
+    .mlw-compare-toggle__box {
+        box-sizing:    border-box;
+        width:         20px;
+        height:        20px;
+        border:        2px solid $cmp-ink;
+        border-radius: 0;
+        background:    #fff;
+    }
+
+    .mlw-compare-toggle.is-active .mlw-compare-toggle__box {
+        border-color: var(--mlw-compare-accent, #{$cmp-accent});
+        background:   var(--mlw-compare-accent, #{$cmp-accent});
+    }
+
+    .mlw-compare-toggle.is-active .mlw-compare-toggle__box::after {
+        left:         5px;
+        top:          1px;
+        width:        5px;
+        height:       9px;
+        border-color: $cmp-ink;
+    }
+
+    // ── Leiste am unteren Rand ───────────────────────────────────────────────
+
+    .mlw-compare-bar {
+        z-index:    990; // unter Back-to-Top (999), Cookie-Hinweis (9996+) und Modals
+        padding:    12px 16px;
+        border-top: 4px solid var(--mlw-compare-accent, #{$cmp-accent});
+        background: #fff;
+        color:      $cmp-ink;
+        box-shadow: 0 -4px 16px rgba($cmp-ink, 0.12);
+        font-family: $cmp-font;
+    }
+
+    .mlw-compare-bar__item a {
+        width:  56px;
+        height: 56px;
+        border: 1px solid $cmp-line;
+        border-radius: 0;
+        background: #fff;
+        color:  $cmp-ink;
+        text-decoration: none;
+        @include cmp-label(10px);
+    }
+
+    .mlw-compare-bar__remove {
+        top:           -8px;
+        right:         -8px;
+        width:         20px;
+        height:        20px;
+        border-radius: 0;
+        background:    $cmp-ink;
+        color:         #fff;
+
+        &:focus-visible {
+            outline:        3px solid $cmp-ink;
+            outline-offset: 2px;
+        }
+    }
+
+    .mlw-compare-bar__msg {
+        font-size: 15px;
+        font-weight: 500;
+    }
+
+    // Haupt-Button wie "Request a quote"
+    .mlw-compare-bar__open,
+    .mlw-compare-bar__open.button {
+        display:         inline-flex;
+        align-items:     center;
+        justify-content: center;
+        box-sizing:      border-box;
+        min-height:      52px;
+        padding:         0 28px;
+        border:          0;
+        border-radius:   0;
+        background:      $cmp-ink;
+        color:           #fff;
+        font-family:     $cmp-font-cond;
+        font-size:       17px;
+        font-weight:     700;
+        letter-spacing:  0.05em;
+        text-decoration: none;
+        text-transform:  uppercase;
+        transition:      background-color 0.2s ease, color 0.2s ease;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--mlw-compare-accent, #{$cmp-accent});
+            color:      $cmp-ink;
+        }
+
+        &:focus-visible {
+            outline:        3px solid $cmp-ink;
+            outline-offset: 3px;
+        }
+    }
+
+    .mlw-compare-bar__clear {
+        color: $cmp-ink;
+        @include cmp-label(13px);
+
+        &:focus-visible {
+            outline:        3px solid $cmp-ink;
+            outline-offset: 3px;
+        }
+    }
+
+    // Back-to-Top nicht unter der Leiste verstecken
+    &.has-mlw-compare-bar .back-to-top {
+        bottom: 6.5rem;
+    }
+
+    // ── Vergleichsseite ──────────────────────────────────────────────────────
+
+    .mlw-compare {
+        color:       $cmp-ink;
+        font-family: $cmp-font;
+        font-size:   16px;
+    }
+
+    .mlw-compare .mlw-compare__notice,
+    .mlw-compare .mlw-compare__empty {
+        margin:      0 0 $spacing-2;
+        padding:     12px 16px;
+        border-left: 4px solid var(--mlw-compare-accent, #{$cmp-accent});
+        background:  $cmp-zebra-a;
+    }
+
+    .mlw-compare .mlw-compare__toolbar {
+        margin-bottom: $spacing-2;
+    }
+
+    // Checkbox "Nur Unterschiede anzeigen": gelbes Kästchen mit Häkchen
+    .mlw-compare .mlw-compare__diff {
+        gap: 10px;
+        @include cmp-label(13px);
+    }
+
+    .mlw-compare .mlw-compare__diff-toggle {
+        flex:               none;
+        box-sizing:         border-box;
+        width:              20px;
+        height:             20px;
+        margin:             0;
+        border:             2px solid $cmp-ink;
+        border-radius:      0;
+        background:         #fff;
+        appearance:         none;
+        -webkit-appearance: none;
+        cursor:             pointer;
+
+        &:checked {
+            border-color: var(--mlw-compare-accent, #{$cmp-accent});
+            background:   var(--mlw-compare-accent, #{$cmp-accent}) $cmp-check center / 12px 12px no-repeat;
+        }
+
+        &:focus-visible {
+            outline:        3px solid $cmp-ink;
+            outline-offset: 3px;
+        }
+    }
+
+    .mlw-compare .mlw-compare__clear {
+        color: $cmp-ink;
+        @include cmp-label(13px);
+
+        &:focus-visible {
+            outline:        3px solid $cmp-ink;
+            outline-offset: 3px;
+        }
+    }
+
+    // ── Tabelle (Parameter-Tabelle des Designs) ──────────────────────────────
+
+    .mlw-compare .mlw-compare__table {
+        min-width: 36rem;
+
+        th,
+        td {
+            padding:       12px 16px;
+            border-bottom: 0;
+            text-align:    left;
+            vertical-align: top;
+            font-size:     16px;
+            line-height:   1.45;
+        }
+    }
+
+    // Kopfzeile: weiß, 4 px gelbe Linie darunter
+    .mlw-compare .mlw-compare__table thead th {
+        border-bottom: 4px solid var(--mlw-compare-accent, #{$cmp-accent});
+        background:    #fff;
+        font-weight:   700;
+    }
+
+    .mlw-compare .mlw-compare__table thead .mlw-compare__corner {
+        width: clamp(8rem, 22%, 15rem);
+    }
+
+    // Beschriftung der ersten Spalte ("Property" im Design) bewusst sichtbar,
+    // unabhängig davon, ob das Theme eine .screen-reader-text-Regel hat
+    .mlw-compare .mlw-compare__corner .screen-reader-text {
+        position:   static;
+        width:      auto;
+        height:     auto;
+        margin:     0;
+        padding:    0;
+        overflow:   visible;
+        clip:       auto;
+        clip-path:  none;
+        white-space: normal;
+    }
+
+    // Zeilen im Wechsel; die sticky erste Spalte braucht denselben deckenden Hintergrund
+    .mlw-compare .mlw-compare__table tbody tr:nth-child(odd) > * {
+        background: $cmp-zebra-a;
+    }
+
+    .mlw-compare .mlw-compare__table tbody tr:nth-child(even) > * {
+        background: $cmp-zebra-b;
+    }
+
+    // "Nur Unterschiede": die Streifen zählen nur die sichtbaren Zeilen
+    .mlw-compare .mlw-compare__table.is-diff-only tbody tr:nth-child(odd of :not([data-same="1"])) > * {
+        background: $cmp-zebra-a;
+    }
+
+    .mlw-compare .mlw-compare__table.is-diff-only tbody tr:nth-child(even of :not([data-same="1"])) > * {
+        background: $cmp-zebra-b;
+    }
+
+    .mlw-compare .mlw-compare__table tbody th {
+        width:       clamp(8rem, 22%, 15rem);
+        font-weight: 700;
+    }
+
+    .mlw-compare .mlw-compare__table tbody td {
+        font-weight: 400;
+    }
+
+    // ── Produktköpfe ─────────────────────────────────────────────────────────
+
+    .mlw-compare .mlw-compare__product {
+        padding-top: 40px;
+    }
+
+    .mlw-compare .mlw-compare__thumb {
+        margin-bottom: 12px;
+
+        img {
+            margin-left:  0;
+            margin-right: 0;
+        }
+    }
+
+    .mlw-compare .mlw-compare__title {
+        color:           $cmp-ink;
+        font-weight:     700;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+
+        &:focus-visible {
+            outline:        3px solid $cmp-ink;
+            outline-offset: 3px;
+        }
+    }
+
+    .mlw-compare .mlw-compare__sku {
+        margin-top: 4px;
+        color:      $cmp-muted;
+        opacity:    1;
+        @include cmp-label(12px);
+    }
+
+    .mlw-compare .mlw-compare__remove {
+        top:           8px;
+        right:         8px;
+        width:         28px;
+        height:        28px;
+        border-radius: 0;
+        color:         $cmp-ink;
+
+        &:hover {
+            background: $cmp-zebra-a;
+        }
+
+        &:focus-visible {
+            outline:        3px solid $cmp-ink;
+            outline-offset: 2px;
+        }
+    }
+
+    // Wunschlisten-Button in der Tabelle: eckiger Outline-Button statt der Theme-Standard-Pille
+    .mlw-compare .mlw-compare__action .mlw-add-to-wishlist {
+        width:          auto;
+        height:         auto;
+        padding:        10px 16px;
+        border:         2px solid $cmp-ink;
+        border-radius:  0;
+        background:     #fff;
+        color:          $cmp-ink;
+        @include cmp-label(13px);
+
+        &:hover,
+        &:focus-visible,
+        &.is-active {
+            background: var(--mlw-compare-accent, #{$cmp-accent});
+            color:      $cmp-ink;
+            opacity:    1;
+        }
+
+        &:focus-visible {
+            outline:        3px solid $cmp-ink;
+            outline-offset: 3px;
+        }
+    }
+}
+
+// ── Mobil ─────────────────────────────────────────────────────────────────────
+
+@include respond-below('md') {
+    body {
+        .mlw-compare .mlw-compare__table {
+            min-width: 34rem;
+
+            th,
+            td {
+                padding:   10px 12px;
+                font-size: 15px;
+            }
+        }
+
+        .mlw-compare .mlw-compare__table tbody th,
+        .mlw-compare .mlw-compare__table thead .mlw-compare__corner {
+            width: 7.5rem;
+        }
+
+        .mlw-compare-bar__actions {
+            width:       100%;
+            margin-left: 0;
+            justify-content: space-between;
+        }
+
+        &.has-mlw-compare-bar .back-to-top {
+            bottom: 9rem;
+        }
+    }
+}

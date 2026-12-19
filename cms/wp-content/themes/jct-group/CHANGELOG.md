@@ -16,6 +16,32 @@ möglich.
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-19
+
+### Added
+- **Roboto und Roboto Condensed selbst gehostet** (`assets/fonts/roboto/`, `assets/fonts/roboto-condensed/`, `@font-face` in `assets/src/scss/base/_fonts.scss`) –
+  laut jct.at-Figma die Schriften der Website. Roboto 400/500/700 und Roboto Condensed 400/700, jeweils als WOFF2 in den Subsets `latin` und `latin-ext`
+  (`unicode-range`, `font-display: swap`). Quelle: Fontsource 5.3.1, Lizenz SIL OFL 1.1 (Lizenztext liegt in den Ordnern). Keine Verbindung zu Google Fonts (DSGVO).
+- Der Produktvergleich (1.25.0) nutzt damit nun die echten Schriften statt der Fallbacks.
+
+### Hinweis
+- `$font-primary` bleibt unverändert (`Inter`), die Schriften sind nur geladen und noch nicht global zugewiesen. Das ist eine eigene Entscheidung für die Typografie der ganzen Seite.
+- Nach dem Deploy `npm run build` ausführen, damit `assets/dist` die neuen `@font-face`-Regeln enthält.
+
+## [1.25.0] - 2026-12-19
+
+### Added
+- **Stile für den Produktvergleich** (`assets/src/scss/components/_compare.scss`, eingebunden in `style.scss`) – für das Modul im Plugin media-lab-woocommerce
+  ab 2.48.0 (Filter `mlw_compare`, Shortcode `[mlw_compare_page]`). Gestaltung nach dem jct.at-Figma: Vergleichstabelle wie die Parameter-Tabelle der
+  Produktseite (Kopfzeile mit 4 px gelber Linie, Zeilen im Wechsel `#f3f3f3` / `#e9e8e8`, Roboto Bold für die Beschriftung, Text `#171615`),
+  Auswahl-Kästchen als gelbes Quadrat mit Häkchen wie bei den Listenpunkten, Haupt-Button schwarz in Roboto Condensed Bold (Großbuchstaben, Laufweite 0,05 em),
+  Vergleichsleiste mit gelber Linie oben. Bei „Nur Unterschiede anzeigen“ zählen die Streifen nur die sichtbaren Zeilen (`:nth-child(… of :not([data-same="1"]))`).
+  Der Wunschlisten-Button in der Tabelle ist ein eckiger Outline-Button statt der Theme-Pille.
+- Akzentfarbe je Business Unit über die Custom Property `--mlw-compare-accent` (Standard Gelb `#fff200`), z. B. auf `body` oder dem Seitencontainer der Business Unit setzen.
+
+### Hinweis
+- Roboto und Roboto Condensed werden erst ab 1.26.0 geladen; in 1.25.0 greifen die Fallbacks der Font-Stacks. Nach dem Einspielen `npm run build` ausführen.
+
 ## [1.24.0] - 2026-10-30
 
 ### Added
